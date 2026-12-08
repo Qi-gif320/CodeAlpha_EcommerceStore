@@ -24,3 +24,6 @@ mongoose
     app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
   })
   .catch((err) => console.error('DB connection error:', err.message));
+
+  app.use('/api/products', require('./routes/products'));
+  app.use('/api/auth', require('./routes/auth'));
