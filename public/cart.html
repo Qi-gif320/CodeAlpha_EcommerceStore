@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cart - My Store</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <h1>My Store</h1>
+    <nav>
+      <a href="index.html">Products</a>
+      <a href="cart.html">Cart (<span id="cart-count">0</span>)</a>
+      <a href="login.html">Login</a>
+    </nav>
+  </header>
+
+  <main>
+    <h2>Your Cart</h2>
+    <div id="cart-items"></div>
+    <div id="cart-summary"></div>
+    <p id="message"></p>
+  </main>
+
+  <script>
+    function getCart() {
+      return JSON.parse(localStorage.getItem('cart')) || [];
+    }
+
+    function saveCart(cart) {
+      localStorage.setItem('cart', JSON.stringify(cart));
+      renderCart();
+    }
+
+    function updateCartCount() {
+      const count = getCart().reduce((sum, item) => sum + item.qty, 0);
+      document.getElementById('cart-count').textContent = count;
+    }
+
+    function changeQty(id, change) {
+      const cart = getCart();
+      const item = cart.find((i) => i._id === id);
+      if (!item) return;
+      item.qty += change;
+      const newCart = item.qty <= 0 ? cart.filter((i) => i._id !== id) : cart;
+      saveCart(newCart);
+    }
+
+    function removeItem(id) {
+      saveCart(getCart().filter((i) => i._id !== id));
+    }
+
+    function renderCart() {
+      const cart = getCart();
+      const itemsDiv = document.getElementById('cart-items');
+      const summaryDiv = document.getElementById('cart-summary');
+      updateCartCount();
+
+      if (cart.length === 0) {
+        itemsDiv.innerHTML = '<p>Your cart is empty. <a href="index.html">Go shopping</a></p>';
+        summaryDiv.innerHTML = '';
+        return;
+      }
+
+      itemsDiv.innerHTML = '';
+      let total = 0;
+
+      cart.forEach((item) => {
+        total += item.price * item.qty;
+        const row = document.createElement('div');
+        row.className = 'cart-row';
+        row.innerHTML = `
+          <img src="${item.image || ''}" alt="${item.name}" />
+          <div class="cart-info">
+            <h3>${item.name}</h3>
+            <p>$${item.price}</p>
+          </div>
+          <div class="cart-qty">
+            <button class="small minus">-</button>
+            <span>${item.qty}</span>
+            <button class="small plus">+</button>
+          </div>
+          <p class="cart-subtotal">$${(item.price * item.qty).toFixed(2)}</p>
+          <button class="small remove">Remove</button>
+        `;
+        row.querySelector('.minus').addEventListener('click', () => changeQty(item._id, -1));
+        row.querySelector('.plus').addEventListener('click', () => changeQty(item._id, 1));
+        row.querySelector('.remove').addEventListener('click', () => removeItem(item._id));
+        itemsDiv.appendChild(row);
+      });
+
+      summaryDiv.innerHTML = `
+        <h3>Total: $${total.toFixed(2)}</h3>
+        <button id="checkout-btn">Place Order</button>
+      `;
+      document.getElementById('checkout-btn').addEventListener('click', placeOrder);
+    }
+
+    async function placeOrder() {
+      const message = document.getElementById('message');
+      const user = JSON.parse(localStorage.getItem('user'));
+
+      // Login nahi hai to login page par bhej do
+      if (!user || !user.token) {
+        alert('Please login first to place an order');
+        window.location.href = 'login.html';
+        return;
+      }
+
+      const items = getCart().map((i) => ({ product: i._id, qty: i.qty }));
+
+      try {
+        const res = await fetch('/api/orders', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer ' + user.token,
+          },
+          body: JSON.stringify({ items }),
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          message.textContent = 'Error: ' + data.message;
+          return;
+        }
+
+        localStorage.removeItem('cart');
+        renderCart();
+        message.textContent = 'Order placed successfully! Total: $' + data.totalPrice.toFixed(2);
+      } catch (err) {
+        message.textContent = 'Could not place order. Try again.';
+      }
+    }
+
+    renderCart();
+  </script>
+</body>
+</html>

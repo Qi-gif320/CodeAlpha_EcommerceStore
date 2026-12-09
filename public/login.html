@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login - My Store</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <h1>My Store</h1>
+    <nav>
+      <a href="index.html">Products</a>
+      <a href="cart.html">Cart (<span id="cart-count">0</span>)</a>
+      <a href="login.html">Login</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="form-box">
+      <!-- Agar user pehle se login hai -->
+      <div id="logged-in" style="display: none">
+        <h2>Welcome, <span id="user-name"></span></h2>
+        <p>You are logged in.</p>
+        <button id="logout-btn">Logout</button>
+      </div>
+
+      <!-- Login form -->
+      <div id="login-section">
+        <h2>Login</h2>
+        <input type="email" id="login-email" placeholder="Email" />
+        <div class="password-wrap">
+          <input type="password" id="login-password" placeholder="Password" />
+          <button type="button" class="toggle-pw" data-target="login-password">Show</button>
+        </div>
+        <button id="login-btn">Login</button>
+        <p class="switch">No account? <a href="#" id="show-register">Register here</a></p>
+      </div>
+
+      <!-- Register form -->
+      <div id="register-section" style="display: none">
+        <h2>Register</h2>
+        <input type="text" id="reg-name" placeholder="Full name" />
+        <input type="email" id="reg-email" placeholder="Email" />
+
+        <div class="password-wrap">
+          <input type="password" id="reg-password" placeholder="Password" />
+          <button type="button" class="toggle-pw" data-target="reg-password">Show</button>
+        </div>
+        <p class="hint">
+          Password must have at least 8 characters, a capital letter, a small letter,
+          a number and a special character (like @ # ! $).
+        </p>
+
+        <div class="password-wrap">
+          <input type="password" id="reg-confirm" placeholder="Confirm password" />
+          <button type="button" class="toggle-pw" data-target="reg-confirm">Show</button>
+        </div>
+
+        <button id="register-btn">Create Account</button>
+        <p class="switch">Already have an account? <a href="#" id="show-login">Login here</a></p>
+      </div>
+
+      <p id="message"></p>
+    </div>
+  </main>
+
+  <script>
+    const message = document.getElementById('message');
+    const loginBtn = document.getElementById('login-btn');
+    const registerBtn = document.getElementById('register-btn');
+
+    // ---------- Helper functions ----------
+
+    function showError(text) {
+      message.textContent = text;
+      message.className = 'error';
+    }
+
+    function showSuccess(text) {
+      message.textContent = text;
+      message.className = 'success';
+    }
+
+    function clearMessage() {
+      message.textContent = '';
+      message.className = '';
+    }
+
+    function isValidEmail(email) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    }
+
+    // Password check: jo cheez kam ho uski list wapas karta hai
+    // Agar sab theek ho to khali string wapas karta hai
+    function getPasswordError(password) {
+      const missing = [];
+      if (password.length < 8) missing.push('at least 8 characters');
+      if (!/[A-Z]/.test(password)) missing.push('a capital letter');
+      if (!/[a-z]/.test(password)) missing.push('a small letter');
+      if (!/[0-9]/.test(password)) missing.push('a number');
+      if (!/[^A-Za-z0-9]/.test(password)) missing.push('a special character (like @ # ! $)');
+
+      if (missing.length === 0) return '';
+      return 'Password is missing: ' + missing.join(', ') + '.';
+    }
+
+    function updateCartCount() {
+      const cart = JSON.parse(localStorage.getItem('cart')) || [];
+      const count = cart.reduce((sum, item) => sum + item.qty, 0);
+      document.getElementById('cart-count').textContent = count;
+    }
+
+    function showState() {
+      const user = JSON.parse(localStorage.getItem('user'));
+      const loggedIn = document.getElementById('logged-in');
+      const loginSec = document.getElementById('login-section');
+      const regSec = document.getElementById('register-section');
+
+      if (user && user.token) {
+        loggedIn.style.display = 'block';
+        loginSec.style.display = 'none';
+        regSec.style.display = 'none';
+        document.getElementById('user-name').textContent = user.name;
+      } else {
+        loggedIn.style.display = 'none';
+        loginSec.style.display = 'block';
+      }
+    }
+
+    // ---------- Show / Hide password ----------
+
+    document.querySelectorAll('.toggle-pw').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const input = document.getElementById(btn.dataset.target);
+        if (input.type === 'password') {
+          input.type = 'text';
+          btn.textContent = 'Hide';
+        } else {
+          input.type = 'password';
+          btn.textContent = 'Show';
+        }
+      });
+    });
+
+    // ---------- Login / Register ke beech switch ----------
+
+    document.getElementById('show-register').addEventListener('click', (e) => {
+      e.preventDefault();
+      document.getElementById('login-section').style.display = 'none';
+      document.getElementById('register-section').style.display = 'block';
+      clearMessage();
+    });
+
+    document.getElementById('show-login').addEventListener('click', (e) => {
+      e.preventDefault();
+      document.getElementById('register-section').style.display = 'none';
+      document.getElementById('login-section').style.display = 'block';
+      clearMessage();
+    });
+
+    // ---------- Server ko request bhejna ----------
+
+    async function sendAuth(url, body, button, buttonText) {
+      button.disabled = true;
+      button.textContent = 'Please wait...';
+
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          showError(data.message);
+          return;
+        }
+
+        localStorage.setItem('user', JSON.stringify(data));
+        showSuccess('Success! Redirecting...');
+        setTimeout(() => {
+          window.location.href = 'index.html';
+        }, 800);
+      } catch (err) {
+        showError('Could not connect to the server.');
+      } finally {
+        button.disabled = false;
+        button.textContent = buttonText;
+      }
+    }
+
+    // ---------- Login: checks ----------
+
+    function handleLogin() {
+      clearMessage();
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+
+      if (!email || !password) {
+        return showError('Please enter both email and password.');
+      }
+      if (!isValidEmail(email)) {
+        return showError('Please enter a valid email address.');
+      }
+
+      sendAuth('/api/auth/login', { email, password }, loginBtn, 'Login');
+    }
+
+    // ---------- Register: checks ----------
+
+    function handleRegister() {
+      clearMessage();
+      const name = document.getElementById('reg-name').value.trim();
+      const email = document.getElementById('reg-email').value.trim();
+      const password = document.getElementById('reg-password').value;
+      const confirm = document.getElementById('reg-confirm').value;
+
+      if (!name || !email || !password || !confirm) {
+        return showError('Please fill in all fields.');
+      }
+      if (name.length < 2) {
+        return showError('Name must be at least 2 characters.');
+      }
+      if (!isValidEmail(email)) {
+        return showError('Please enter a valid email address.');
+      }
+
+      const passwordError = getPasswordError(password);
+      if (passwordError) {
+        return showError(passwordError);
+      }
+
+      if (password !== confirm) {
+        return showError('Passwords do not match.');
+      }
+
+      sendAuth('/api/auth/register', { name, email, password }, registerBtn, 'Create Account');
+    }
+
+    loginBtn.addEventListener('click', handleLogin);
+    registerBtn.addEventListener('click', handleRegister);
+
+    document.getElementById('login-password').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handleLogin();
+    });
+    document.getElementById('reg-confirm').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handleRegister();
+    });
+
+    document.getElementById('logout-btn').addEventListener('click', () => {
+      localStorage.removeItem('user');
+      showSuccess('Logged out.');
+      showState();
+    });
+
+    showState();
+    updateCartCount();
+  </script>
+</body>
+</html>
