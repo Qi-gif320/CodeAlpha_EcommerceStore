@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Orders - My Store</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <h1>My Store</h1>
+    <nav></nav>
+  </header>
+  <script src="nav.js"></script>
+
+  <main>
+    <h2>My Orders</h2>
+    <div id="orders"></div>
+  </main>
+
+  <script>
+    function updateCartCount() {
+      const cart = JSON.parse(localStorage.getItem('cart')) || [];
+      const count = cart.reduce((sum, item) => sum + item.qty, 0);
+      document.getElementById('cart-count').textContent = count;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    async function loadOrders() {
+      const container = document.getElementById('orders');
+      const user = JSON.parse(localStorage.getItem('user') || 'null');
+
+      if (!user || !user.token) {
+        window.location.href = 'login.html';
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/orders/my', {
+          headers: { Authorization: 'Bearer ' + user.token },
+        });
+
+        // Token purana ho gaya to dobara login karwao
+        if (res.status === 401) {
+          localStorage.removeItem('user');
+          window.location.href = 'login.html';
+          return;
+        }
+
+        const orders = await res.json();
+
+        if (orders.length === 0) {
+          container.innerHTML = '<p>You have no orders yet. <a href="index.html">Start shopping</a></p>';
+          return;
+        }
+
+        container.innerHTML = '';
+        orders.forEach((order) => {
+          const date = new Date(order.createdAt).toLocaleString();
+          const itemsHtml = order.items
+            .map(
+              (i) =>
+                `<li>${escapeHtml(i.name)} &times; ${i.qty} &mdash; $${(i.price * i.qty).toFixed(2)}</li>`
+            )
+            .join('');
+
+          const box = document.createElement('div');
+          box.className = 'order-box';
+          box.innerHTML = `
+            <div class="order-head">
+              <span>Order #${order._id.slice(-6)}</span>
+              <span>${date}</span>
+              <span class="status">${escapeHtml(order.status)}</span>
+            </div>
+            <ul>${itemsHtml}</ul>
+            <p class="order-total">Total: $${order.totalPrice.toFixed(2)}</p>
+          `;
+          container.appendChild(box);
+        });
+      } catch (err) {
+        container.innerHTML = '<p>Could not load orders.</p>';
+      }
+    }
+
+    loadOrders();
+    updateCartCount();
+  </script>
+</body>
+</html>
