@@ -29,13 +29,15 @@ router.post('/', protect, async (req, res) => {
         return res.status(400).json({ message: `Not enough stock for ${product.name}` });
       }
 
+      const unitPrice = product.discountPrice || product.price;
+
       orderItems.push({
         product: product._id,
         name: product.name,
-        price: product.price,
+        price: unitPrice,
         qty,
       });
-      totalPrice += product.price * qty;
+      totalPrice += unitPrice * qty;
 
       product.stock -= qty;
       await product.save();
