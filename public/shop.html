@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shop | Aurelle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Jost:wght@300;400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/main.css" />
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main>
+    <section class="page-head">
+      <div class="container">
+        <h1 id="shop-title">All Products</h1>
+        <p id="shop-sub">Timeless pieces for every day.</p>
+      </div>
+    </section>
+
+    <div class="container shop-wrap">
+      <div class="toolbar">
+        <div class="chips" id="chips"></div>
+        <div class="tools">
+          <input type="search" class="field" id="shop-search" placeholder="Search products..." />
+          <select class="field" id="shop-sort" aria-label="Sort products">
+            <option value="newest">Newest</option>
+            <option value="price-asc">Price: Low to High</option>
+            <option value="price-desc">Price: High to Low</option>
+            <option value="rating">Top Rated</option>
+          </select>
+        </div>
+      </div>
+
+      <p class="result-count" id="result-count"></p>
+      <div class="product-grid" id="shop-grid"></div>
+    </div>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="/js/store.js"></script>
+  <script src="/js/layout.js"></script>
+  <script>
+    const CATEGORIES = [
+      ['all', 'All'], ['women', "Women"], ['men', 'Men'],
+      ['shoes', 'Shoes'], ['bags', 'Bags'], ['accessories', 'Accessories'],
+    ];
+    const NAMES = { women: "Women's Clothing", men: "Men's Clothing", shoes: 'Shoes', bags: 'Bags', accessories: 'Accessories' };
+
+    const q = new URLSearchParams(location.search);
+    const state = {
+      category: q.get('category') || 'all',
+      search: q.get('search') || '',
+      sort: q.get('sort') || 'newest',
+      newArrival: q.get('newArrival') === 'true',
+    };
+
+    const chips = document.getElementById('chips');
+    const grid = document.getElementById('shop-grid');
+    const count = document.getElementById('result-count');
+    const searchInput = document.getElementById('shop-search');
+    const sortSelect = document.getElementById('shop-sort');
+
+    searchInput.value = state.search;
+    sortSelect.value = state.sort;
+
+    function renderChips() {
+      chips.innerHTML = CATEGORIES.map(([key, label]) =>
+        `<button class="chip ${!state.newArrival && state.category === key ? 'active' : ''}" data-cat="${key}">${label}</button>`
+      ).join('');
+    }
+
+    function renderTitle() {
+      let title = 'All Products';
+      if (state.newArrival) title = 'New Arrivals';
+      else if (state.category !== 'all') title = NAMES[state.category] || 'Shop';
+      if (state.search) title = 'Results for "' + state.search + '"';
+      document.getElementById('shop-title').textContent = title;
+      document.title = title + ' | Aurelle';
+    }
+
+    function syncUrl() {
+      const p = new URLSearchParams();
+      if (state.category !== 'all') p.set('category', state.category);
+      if (state.search) p.set('search', state.search);
+      if (state.sort !== 'newest') p.set('sort', state.sort);
+      if (state.newArrival) p.set('newArrival', 'true');
+      const qs = p.toString();
+      history.replaceState(null, '', '/shop.html' + (qs ? '?' + qs : ''));
+    }
+
+    async function load() {
+      renderChips();
+      renderTitle();
+      syncUrl();
+      grid.innerHTML = '<p class="empty-note">Loading...</p>';
+      try {
+        const products = await Store.fetchProducts({
+          category: state.category === 'all' ? '' : state.category,
+          search: state.search,
+          sort: state.sort,
+          newArrival: state.newArrival ? 'true' : '',
+        });
+        count.textContent = products.length + (products.length === 1 ? ' product' : ' products');
+        grid.innerHTML = products.length
+          ? products.map(Store.productCard).join('')
+          : '<p class="empty-note">No products found. Try a different search or category.</p>';
+      } catch (err) {
+        count.textContent = '';
+        grid.innerHTML = '<p class="empty-note">Could not load products. Please try again.</p>';
+      }
+    }
+
+    chips.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-cat]');
+      if (!btn) return;
+      state.category = btn.dataset.cat;
+      state.newArrival = false;
+      load();
+    });
+
+    sortSelect.addEventListener('change', () => {
+      state.sort = sortSelect.value;
+      load();
+    });
+
+    let timer;
+    searchInput.addEventListener('input', () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        state.search = searchInput.value.trim();
+        load();
+      }, 350);
+    });
+
+    load();
+  </script>
+</body>
+</html>

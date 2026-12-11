@@ -3,93 +3,144 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>My Store</title>
-  <link rel="stylesheet" href="style.css" />
+  <title>Aurelle | Style That Speaks</title>
+  <meta name="description" content="Discover timeless pieces designed for your everyday elegance." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Jost:wght@300;400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/main.css" />
 </head>
 <body>
-  <header>
-    <h1>My Store</h1>
-    <nav>
-      <a href="index.html">Products</a>
-      <a href="cart.html">Cart (<span id="cart-count">0</span>)</a>
-      <a href="login.html">Login</a>
-    </nav>
-  </header>
+  <div id="site-header"></div>
 
-  <script src="nav.js"></script>
   <main>
-    <h2>Our Products</h2>
-    <div id="products" class="grid"></div>
+        <!-- Hero -->
+    <section class="hero">
+      <div class="hero-text">
+        <p class="eyebrow">Spring / Summer Collection</p>
+        <h2>Style That Speaks.</h2>
+        <p>Discover timeless pieces designed for your everyday elegance.</p>
+        <a href="/shop.html" class="btn">Shop Now</a>
+      </div>
+      <div class="hero-media">
+        <img src="/images/hero.jpg" alt="Aurelle spring summer collection" width="1200" height="1756" />
+      </div>
+    </section>
+
+    <!-- Categories -->
+    <section class="section" id="categories">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Collections</p>
+          <h2 class="section-title">Shop by Category</h2>
+        </div>
+        <div class="category-grid">
+          <a class="category-card" href="/shop.html?category=women">
+            <img src="/images/categories/women.jpg" alt="Women's Clothing" loading="lazy" />
+            <span class="category-label">Women's Clothing</span>
+          </a>
+          <a class="category-card" href="/shop.html?category=men">
+            <img src="/images/categories/men.jpg" alt="Men's Clothing" loading="lazy" />
+            <span class="category-label">Men's Clothing</span>
+          </a>
+          <a class="category-card" href="/shop.html?category=shoes">
+            <img src="/images/categories/shoes.jpg" alt="Shoes" loading="lazy" />
+            <span class="category-label">Shoes</span>
+          </a>
+          <a class="category-card" href="/shop.html?category=bags">
+            <img src="/images/categories/bags.jpg" alt="Bags" loading="lazy" />
+            <span class="category-label">Bags</span>
+          </a>
+          <a class="category-card" href="/shop.html?category=accessories">
+            <img src="/images/categories/accessories.jpg" alt="Accessories" loading="lazy" />
+            <span class="category-label">Accessories</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- New Arrivals -->
+    <section class="section alt">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Just landed</p>
+          <h2 class="section-title">New Arrivals</h2>
+        </div>
+        <div class="product-grid" id="new-arrivals"></div>
+        <div class="section-foot">
+          <a href="/shop.html?newArrival=true" class="btn">View All New Arrivals</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Best Sellers -->
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Customer favourites</p>
+          <h2 class="section-title">Best Sellers</h2>
+        </div>
+        <div class="product-grid" id="best-sellers"></div>
+      </div>
+    </section>
+
+    <!-- Promo banner -->
+    <section class="promo">
+      <div class="promo-content">
+        <p class="eyebrow" style="color:#e8dccb">The Edit</p>
+        <h2>Redefine Your Everyday Style.</h2>
+        <a href="/shop.html" class="btn btn-light">Discover Collection</a>
+      </div>
+    </section>
+
+    <!-- Newsletter -->
+    <section class="newsletter">
+      <div class="container">
+        <p class="eyebrow">Newsletter</p>
+        <h2 class="section-title">Stay in Style.</h2>
+        <p>Subscribe for early access to new collections, private sales and style notes.</p>
+        <form class="nl-form" id="nl-form" novalidate>
+          <input type="email" id="nl-email" placeholder="Your email address" />
+          <button type="submit">Subscribe</button>
+        </form>
+        <p class="form-msg" id="nl-msg"></p>
+      </div>
+    </section>
   </main>
 
+  <div id="site-footer"></div>
+
+  <script src="/js/store.js"></script>
+  <script src="/js/layout.js"></script>
   <script>
-    // Cart browser ki localStorage mein save hoga
-    function getCart() {
-      return JSON.parse(localStorage.getItem('cart')) || [];
-    }
-
-    function saveCart(cart) {
-      localStorage.setItem('cart', JSON.stringify(cart));
-      updateCartCount();
-    }
-
-    function updateCartCount() {
-      const count = getCart().reduce((sum, item) => sum + item.qty, 0);
-      document.getElementById('cart-count').textContent = count;
-    }
-
-    function addToCart(product) {
-      const cart = getCart();
-      const existing = cart.find((item) => item._id === product._id);
-      if (existing) {
-        existing.qty += 1;
-      } else {
-        cart.push({
-          _id: product._id,
-          name: product.name,
-          price: product.price,
-          image: product.image,
-          qty: 1,
-        });
-      }
-      saveCart(cart);
-      alert(product.name + ' added to cart');
-    }
-
-    async function loadProducts() {
-      const container = document.getElementById('products');
+    async function fillGrid(id, params) {
+      const grid = document.getElementById(id);
       try {
-        const res = await fetch('/api/products');
-        const products = await res.json();
-
-        if (products.length === 0) {
-          container.innerHTML = '<p>No products yet.</p>';
-          return;
-        }
-
-        container.innerHTML = '';
-        products.forEach((p) => {
-          const card = document.createElement('div');
-          card.className = 'card';
-          card.innerHTML = `
-            <img src="${p.image || ''}" alt="${p.name}" />
-            <h3>${p.name}</h3>
-            <p>${p.description || ''}</p>
-            <p class="price">$${p.price}</p>
-            <button ${p.stock === 0 ? 'disabled' : ''}>
-              ${p.stock === 0 ? 'Out of stock' : 'Add to Cart'}
-            </button>
-          `;
-          card.querySelector('button').addEventListener('click', () => addToCart(p));
-          container.appendChild(card);
-        });
+        const products = await Store.fetchProducts(params);
+        grid.innerHTML = products.length
+          ? products.map(Store.productCard).join('')
+          : '<p class="empty-note">No products to show yet.</p>';
       } catch (err) {
-        container.innerHTML = '<p>Could not load products.</p>';
+        grid.innerHTML = '<p class="empty-note">Could not load products. Please try again.</p>';
       }
     }
 
-    loadProducts();
-    updateCartCount();
+    fillGrid('new-arrivals', { newArrival: 'true', limit: 8 });
+    fillGrid('best-sellers', { bestSeller: 'true', sort: 'rating', limit: 8 });
+
+    document.getElementById('nl-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('nl-msg');
+      const email = document.getElementById('nl-email').value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        msg.textContent = 'Please enter a valid email address.';
+        msg.className = 'form-msg error';
+        return;
+      }
+      msg.textContent = 'Thank you for subscribing!';
+      msg.className = 'form-msg success';
+      e.target.reset();
+    });
   </script>
 </body>
 </html>
