@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Checkout | Aurelle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Jost:wght@300;400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/main.css" />
+  <script src="/js/auth.js"></script>
+  <script>Auth.requireLogin();</script>
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main class="container">
+    <div id="checkout-root"></div>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="/js/store.js"></script>
+  <script src="/js/layout.js"></script>
+  <script>
+    const root = document.getElementById('checkout-root');
+    const FREE_OVER = 100;
+    const FEE = 8;
+
+    let user = null;
+    try { user = JSON.parse(localStorage.getItem('user')); } catch (e) {}
+
+    const round = (n) => Math.round(n * 100) / 100;
+
+    /* ---------- Field rules ---------- */
+    const LETTERS = "A-Za-z\\u00C0-\\u024F\\u0600-\\u06FF";
+    const rules = {
+      fullName(v) {
+        if (!v) return 'Full name is required.';
+        if (v.length < 3) return 'Name must be at least 3 characters.';
+        if (v.length > 60) return 'Name is too long.';
+        if (!new RegExp("^[" + LETTERS + " .'-]+$").test(v)) return 'Name can only contain letters and spaces.';
+        return '';
+      },
+      phone(v) {
+        if (!v) return 'Phone number is required.';
+        const digits = v.replace(/[\s-]/g, '');
+        if (!/^\+?[0-9]+$/.test(digits)) return 'Phone number can only contain digits, spaces, - and a leading +.';
+        const count = digits.replace('+', '').length;
+        if (count < 10 || count > 15) return 'Enter a valid phone number (10 to 15 digits).';
+        return '';
+      },
+      address(v) {
+        if (!v) return 'Address is required.';
+        if (v.length < 8) return 'Please enter your full address (house, street, area).';
+        if (v.length > 150) return 'Address is too long.';
+        return '';
+      },
+      city(v) {
+        if (!v) return 'City is required.';
+        if (!new RegExp("^[" + LETTERS + " .'-]{2,40}$").test(v)) return 'Enter a valid city name.';
+        return '';
+      },
+      postalCode(v) {
+        if (!v) return 'Postal code is required.';
+        if (!/^[A-Za-z0-9\s-]{3,10}$/.test(v)) return 'Enter a valid postal code (3 to 10 characters).';
+        return '';
+      },
+      country(v) {
+        if (!v) return 'Country is required.';
+        if (!new RegExp("^[" + LETTERS + " .'-]{2,40}$").test(v)) return 'Enter a valid country name.';
+        return '';
+      },
+    };
+    const FIELDS = Object.keys(rules);
+
+    function checkField(name) {
+      const input = document.getElementById(name);
+      const group = input.closest('.f-group');
+      const error = rules[name](input.value.trim());
+      group.classList.toggle('invalid', !!error);
+      group.classList.toggle('valid', !error);
+      let el = group.querySelector('.f-error');
+      if (error) {
+        if (!el) {
+          el = document.createElement('p');
+          el.className = 'f-error';
+          group.appendChild(el);
+        }
+        el.textContent = error;
+      } else if (el) {
+        el.remove();
+      }
+      return !error;
+    }
+
+    /* ---------- Screens ---------- */
+    function showEmpty() {
+      root.innerHTML = `
+        <h1 class="page-title">Checkout</h1>
+        <div class="empty-state">
+          <p>Your bag is empty.</p>
+          <a href="/shop.html" class="btn">Continue Shopping</a>
+        </div>`;
+    }
+
+    function showSuccess(order) {
+      root.innerHTML = `
+        <div class="success-box">
+          <h1>Thank you for your order.</h1>
+          <p>Order #${Store.esc(order._id.slice(-6).toUpperCase())} has been placed.</p>
+          <p>Total to pay on delivery: <strong>${Store.money(order.totalPrice)}</strong></p>
+          <a href="/orders.html" class="btn">View My Orders</a>
+          <a href="/shop.html" class="btn">Continue Shopping</a>
+        </div>`;
+    }
+
+    function render() {
+      const cart = Store.getCart();
+      if (!cart.length) return showEmpty();
+
+      const subtotal = round(cart.reduce((s, i) => s + i.price * i.qty, 0));
+      const shipping = subtotal >= FREE_OVER ? 0 : FEE;
+      const total = round(subtotal + shipping);
+
+      const items = cart.map((i) => `
+        <div class="co-item">
+          <img src="${Store.esc(i.image)}" alt="" />
+          <div class="co-name">${Store.esc(i.name)}<small>${[i.color, i.size].filter(Boolean).map(Store.esc).join(' &middot; ')} &times; ${i.qty}</small></div>
+          <span>${Store.money(round(i.price * i.qty))}</span>
+        </div>`).join('');
+
+      root.innerHTML = `
+        <h1 class="page-title">Checkout</h1>
+        <div class="checkout-layout">
+          <form class="form-card" id="co-form" novalidate>
+            <h2>Shipping Details</h2>
+            <div class="form-grid">
+              <div class="f-group full"><label for="fullName">Full name</label><input id="fullName" name="fullName" type="text" autocomplete="name" placeholder="e.g. Ayesha Khan" maxlength="60" /></div>
+              <div class="f-group full"><label for="phone">Phone number</label><input id="phone" name="phone" type="tel" autocomplete="tel" placeholder="e.g. 03001234567" maxlength="20" /></div>
+              <div class="f-group full"><label for="address">Address</label><input id="address" name="address" type="text" autocomplete="street-address" placeholder="House no, street, area" maxlength="150" /></div>
+              <div class="f-group"><label for="city">City</label><input id="city" name="city" type="text" autocomplete="address-level2" placeholder="e.g. Rawalpindi" maxlength="40" /></div>
+              <div class="f-group"><label for="postalCode">Postal code</label><input id="postalCode" name="postalCode" type="text" autocomplete="postal-code" placeholder="e.g. 46000" maxlength="10" /></div>
+              <div class="f-group full"><label for="country">Country</label><input id="country" name="country" type="text" autocomplete="country-name" placeholder="e.g. Pakistan" maxlength="40" /></div>
+            </div>
+
+            <h2>Payment</h2>
+            <div class="pay-box">
+              <input type="radio" checked disabled />
+              <div>Cash on Delivery<small>Pay in cash when your order arrives.</small></div>
+            </div>
+
+            <button type="submit" class="btn" id="place-btn" style="width:100%">Place Order</button>
+            <p class="form-msg" id="co-msg"></p>
+          </form>
+
+          <aside class="summary">
+            <h3>Your Order</h3>
+            ${items}
+            <div class="sum-row" style="margin-top:12px"><span>Subtotal</span><span>${Store.money(subtotal)}</span></div>
+            <div class="sum-row"><span>Delivery</span><span>${shipping ? Store.money(shipping) : 'Free'}</span></div>
+            <div class="sum-row total"><span>Total</span><span>${Store.money(total)}</span></div>
+            <a href="/cart.html" class="back-link">Edit bag</a>
+          </aside>
+        </div>`;
+
+      const form = document.getElementById('co-form');
+      document.getElementById('fullName').value = (user && user.name) || '';
+
+      // Field chhodte hi check, aur galti theek karte waqt live check
+      FIELDS.forEach((name) => {
+        const input = document.getElementById(name);
+        input.addEventListener('blur', () => { if (input.value.trim() || input.dataset.touched) checkField(name); });
+        input.addEventListener('input', () => {
+          input.dataset.touched = '1';
+          if (input.closest('.f-group').classList.contains('invalid')) checkField(name);
+        });
+      });
+
+      form.addEventListener('submit', placeOrder);
+    }
+
+    async function placeOrder(e) {
+      e.preventDefault();
+      const msg = document.getElementById('co-msg');
+      const btn = document.getElementById('place-btn');
+      const form = e.target;
+
+      msg.textContent = '';
+      msg.className = 'form-msg';
+
+      // Saari fields check karo, pehli galat field par focus
+      let firstBad = null;
+      FIELDS.forEach((name) => {
+        if (!checkField(name) && !firstBad) firstBad = name;
+      });
+      if (firstBad) {
+        document.getElementById(firstBad).focus();
+        msg.textContent = 'Please fix the highlighted fields.';
+        msg.className = 'form-msg error';
+        return;
+      }
+
+      const d = {};
+      FIELDS.forEach((k) => { d[k] = form.elements[k].value.trim(); });
+
+      btn.disabled = true;
+      btn.textContent = 'Placing order...';
+
+      const items = Store.getCart().map((i) => ({
+        product: i._id, qty: i.qty, size: i.size, color: i.color,
+      }));
+
+      try {
+        const res = await fetch('/api/orders', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + user.token },
+          body: JSON.stringify({ items, shippingAddress: d, paymentMethod: 'COD' }),
+        });
+        const data = await res.json();
+
+        if (res.status === 401) {
+          localStorage.removeItem('user');
+          location.href = '/login.html?redirect=/checkout.html';
+          return;
+        }
+        if (!res.ok) {
+          msg.textContent = data.message || 'Could not place the order.';
+          msg.className = 'form-msg error';
+          btn.disabled = false;
+          btn.textContent = 'Place Order';
+          return;
+        }
+
+        localStorage.removeItem('cart');
+        Store.updateBadges();
+        window.scrollTo(0, 0);
+        showSuccess(data);
+      } catch (err) {
+        msg.textContent = 'Could not connect to the server. Please try again.';
+        msg.className = 'form-msg error';
+        btn.disabled = false;
+        btn.textContent = 'Place Order';
+      }
+    }
+
+    if (!user || !user.token) {
+      location.replace('/login.html?redirect=/checkout.html');
+    } else {
+      render();
+    }
+  </script>
+</body>
+</html>

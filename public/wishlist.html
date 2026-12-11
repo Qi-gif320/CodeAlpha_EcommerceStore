@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wishlist | Aurelle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Jost:wght@300;400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/main.css" />
+  <script src="/js/auth.js"></script>
+  <script>Auth.requireLogin();</script>
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main class="container" style="padding-bottom: 90px">
+    <h1 class="page-title">My Wishlist</h1>
+    <div id="wish-root"></div>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="/js/store.js"></script>
+  <script src="/js/layout.js"></script>
+  <script>
+    const root = document.getElementById('wish-root');
+    let allProducts = [];
+
+    function render() {
+      const ids = Store.getWishlist();
+      const items = allProducts.filter((p) => ids.includes(p._id));
+
+      if (!items.length) {
+        root.innerHTML = `
+          <div class="empty-state">
+            <p>Your wishlist is empty. Tap the heart on any product to save it here.</p>
+            <a href="/shop.html" class="btn">Browse Products</a>
+          </div>`;
+        return;
+      }
+
+      root.innerHTML = '<div class="product-grid">' + items.map(Store.productCard).join('') + '</div>';
+    }
+
+    // Dil dabane par card hatao (global handler ke baad chale, is liye setTimeout)
+    root.addEventListener('click', (e) => {
+      if (e.target.closest('[data-wish]')) setTimeout(render, 0);
+    });
+
+    (async function init() {
+      try {
+        allProducts = await Store.fetchProducts({});
+        render();
+      } catch (err) {
+        root.innerHTML = '<p class="empty-note">Could not load your wishlist. Please try again.</p>';
+      }
+    })();
+  </script>
+</body>
+</html>

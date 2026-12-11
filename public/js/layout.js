@@ -9,6 +9,7 @@
     bag: svg('<path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/>'),
     menu: svg('<line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/>'),
     close: svg('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>'),
+    logout: svg('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>'),
     instagram: svg('<rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>'),
     facebook: svg('<path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/>'),
     twitter: svg('<path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z"/>'),
@@ -41,9 +42,10 @@
         </nav>
         <div class="header-icons">
           <button class="icon-btn" id="search-toggle" aria-label="Search">${ICON.search}</button>
-          <a class="icon-btn" href="/login.html" aria-label="Account">${ICON.user}</a>
+          <a class="icon-btn" href="/orders.html" aria-label="My orders" title="My orders">${ICON.user}</a>
           <a class="icon-btn" href="/wishlist.html" aria-label="Wishlist">${ICON.heart}<span class="badge" data-wish-count></span></a>
           <a class="icon-btn" href="/cart.html" aria-label="Shopping bag">${ICON.bag}<span class="badge" data-cart-count></span></a>
+          <button class="icon-btn" id="logout-btn" aria-label="Logout" title="Logout">${ICON.logout}</button>
         </div>
       </div>
       <div class="search-panel" id="search-panel">
@@ -139,6 +141,15 @@
       setMenu(false);
     }
   });
+
+  /* ---------- Logout ---------- */
+  const logoutBtn = document.getElementById('logout-btn');
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', () => {
+      localStorage.removeItem('user');
+      location.href = '/login.html';
+    });
+  }
 
   if (window.Store) Store.updateBadges();
 })();

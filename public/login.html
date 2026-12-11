@@ -3,170 +3,188 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Login - My Store</title>
-  <link rel="stylesheet" href="style.css" />
+  <title>Sign In | Aurelle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Jost:wght@300;400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/main.css" />
 </head>
-<body>
-  <header>
-    <h1>My Store</h1>
-    <nav>
-      <a href="index.html">Products</a>
-      <a href="cart.html">Cart (<span id="cart-count">0</span>)</a>
-      <a href="login.html">Login</a>
-    </nav>
-  </header>
-
-  <script src="nav.js"></script>
-
-  <main>
-    <div class="form-box">
-      <!-- Agar user pehle se login hai -->
-      <div id="logged-in" style="display: none">
-        <h2>Welcome, <span id="user-name"></span></h2>
-        <p>You are logged in.</p>
-        <button id="logout-btn">Logout</button>
+<body class="auth-body">
+  <div class="auth-wrap">
+    <div class="auth-visual">
+      <div>
+        <span class="logo">AURELLE</span>
+        <h2>Style That Speaks.</h2>
+        <p>Sign in to explore timeless pieces designed for your everyday elegance.</p>
       </div>
-
-      <!-- Login form -->
-      <div id="login-section">
-        <h2>Login</h2>
-        <input type="email" id="login-email" placeholder="Email" />
-        <div class="password-wrap">
-          <input type="password" id="login-password" placeholder="Password" />
-          <button type="button" class="toggle-pw" data-target="login-password">Show</button>
-        </div>
-        <button id="login-btn">Login</button>
-        <p class="switch">No account? <a href="#" id="show-register">Register here</a></p>
-      </div>
-
-      <!-- Register form -->
-      <div id="register-section" style="display: none">
-        <h2>Register</h2>
-        <input type="text" id="reg-name" placeholder="Full name" />
-        <input type="email" id="reg-email" placeholder="Email" />
-
-        <div class="password-wrap">
-          <input type="password" id="reg-password" placeholder="Password" />
-          <button type="button" class="toggle-pw" data-target="reg-password">Show</button>
-        </div>
-        <p class="hint">
-          Password must have at least 8 characters, a capital letter, a small letter,
-          a number and a special character (like @ # ! $).
-        </p>
-
-        <div class="password-wrap">
-          <input type="password" id="reg-confirm" placeholder="Confirm password" />
-          <button type="button" class="toggle-pw" data-target="reg-confirm">Show</button>
-        </div>
-
-        <button id="register-btn">Create Account</button>
-        <p class="switch">Already have an account? <a href="#" id="show-login">Login here</a></p>
-      </div>
-
-      <p id="message"></p>
     </div>
-  </main>
 
+    <div class="auth-panel">
+      <div class="auth-card">
+        <span class="logo mobile-logo">AURELLE</span>
+
+        <div class="auth-tabs">
+          <button class="auth-tab active" id="tab-login" type="button">Sign In</button>
+          <button class="auth-tab" id="tab-register" type="button">Create Account</button>
+        </div>
+
+        <!-- LOGIN -->
+        <form id="login-form" novalidate>
+          <h1 class="auth-title">Welcome back</h1>
+          <p class="auth-sub">Sign in to continue shopping.</p>
+
+          <div class="a-group" id="g-login-email">
+            <label for="login-email">Email</label>
+            <div class="a-input"><input type="email" id="login-email" autocomplete="email" placeholder="you@example.com" /></div>
+            <p class="a-error"></p>
+          </div>
+
+          <div class="a-group" id="g-login-password">
+            <label for="login-password">Password</label>
+            <div class="a-input has-toggle">
+              <input type="password" id="login-password" autocomplete="current-password" placeholder="Your password" />
+              <button type="button" class="toggle-pw" data-target="login-password">Show</button>
+            </div>
+            <p class="a-error"></p>
+          </div>
+
+          <div class="a-row">
+            <label><input type="checkbox" id="remember" /> Remember me</label>
+            <a href="/forgot-password.html">Forgot password?</a>
+          </div>
+
+          <button type="submit" class="btn" id="login-btn">Sign In</button>
+          <p class="auth-foot">New to Aurelle? <a href="#" id="go-register">Create an account</a></p>
+        </form>
+
+        <!-- REGISTER -->
+        <form id="register-form" novalidate style="display:none">
+          <h1 class="auth-title">Create account</h1>
+          <p class="auth-sub">Join us for early access and easy checkout.</p>
+
+          <div class="a-group" id="g-reg-name">
+            <label for="reg-name">Full name</label>
+            <div class="a-input"><input type="text" id="reg-name" autocomplete="name" placeholder="Your full name" /></div>
+            <p class="a-error"></p>
+          </div>
+
+          <div class="a-group" id="g-reg-email">
+            <label for="reg-email">Email</label>
+            <div class="a-input"><input type="email" id="reg-email" autocomplete="email" placeholder="you@example.com" /></div>
+            <p class="a-error"></p>
+          </div>
+
+          <div class="a-group" id="g-reg-password">
+            <label for="reg-password">Password</label>
+            <div class="a-input has-toggle">
+              <input type="password" id="reg-password" autocomplete="new-password" placeholder="Create a password" />
+              <button type="button" class="toggle-pw" data-target="reg-password">Show</button>
+            </div>
+            <div class="strength" id="strength"><span></span><span></span><span></span><span></span></div>
+            <ul class="rules" id="rules">
+              <li data-rule="len">8+ characters</li>
+              <li data-rule="upper">Capital letter</li>
+              <li data-rule="lower">Small letter</li>
+              <li data-rule="num">Number</li>
+              <li data-rule="special">Special character</li>
+            </ul>
+            <p class="a-error"></p>
+          </div>
+
+          <div class="a-group" id="g-reg-confirm">
+            <label for="reg-confirm">Confirm password</label>
+            <div class="a-input has-toggle">
+              <input type="password" id="reg-confirm" autocomplete="new-password" placeholder="Repeat password" />
+              <button type="button" class="toggle-pw" data-target="reg-confirm">Show</button>
+            </div>
+            <p class="a-error"></p>
+          </div>
+
+          <button type="submit" class="btn" id="register-btn" style="margin-top:8px">Create Account</button>
+          <p class="auth-foot">Already have an account? <a href="#" id="go-login">Sign in</a></p>
+        </form>
+
+        <p class="auth-msg" id="auth-msg"></p>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/auth.js"></script>
   <script>
-    const message = document.getElementById('message');
-    const loginBtn = document.getElementById('login-btn');
-    const registerBtn = document.getElementById('register-btn');
+    const $ = (id) => document.getElementById(id);
+    const msg = $('auth-msg');
+    const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-    // ---------- Helper functions ----------
+    // Pehle se login hai to seedha store
+    function safeRedirect() {
+      const r = new URLSearchParams(location.search).get('redirect');
+      return r && r.startsWith('/') && !r.startsWith('//') ? r : '/index.html';
+    }
+    if (Auth.getUser()) location.replace(safeRedirect());
 
-    function showError(text) {
-      message.textContent = text;
-      message.className = 'error';
+    function setMsg(text, type) { msg.textContent = text; msg.className = 'auth-msg ' + (type || ''); }
+
+    function fieldError(groupId, text) {
+      const g = $(groupId);
+      g.classList.toggle('invalid', !!text);
+      g.querySelector('.a-error').textContent = text || '';
+      return !text;
+    }
+    function clearAll(form) {
+      form.querySelectorAll('.a-group').forEach((g) => { g.classList.remove('invalid'); g.querySelector('.a-error').textContent = ''; });
+      setMsg('');
     }
 
-    function showSuccess(text) {
-      message.textContent = text;
-      message.className = 'success';
+    /* ---- Tabs ---- */
+    function showTab(which) {
+      const login = which === 'login';
+      $('login-form').style.display = login ? 'block' : 'none';
+      $('register-form').style.display = login ? 'none' : 'block';
+      $('tab-login').classList.toggle('active', login);
+      $('tab-register').classList.toggle('active', !login);
+      clearAll($('login-form')); clearAll($('register-form'));
     }
+    $('tab-login').onclick = () => showTab('login');
+    $('tab-register').onclick = () => showTab('register');
+    $('go-register').onclick = (e) => { e.preventDefault(); showTab('register'); };
+    $('go-login').onclick = (e) => { e.preventDefault(); showTab('login'); };
 
-    function clearMessage() {
-      message.textContent = '';
-      message.className = '';
+    /* ---- Show / Hide ---- */
+    document.querySelectorAll('.toggle-pw').forEach((b) => {
+      b.onclick = () => {
+        const i = $(b.dataset.target);
+        const hide = i.type === 'password';
+        i.type = hide ? 'text' : 'password';
+        b.textContent = hide ? 'Hide' : 'Show';
+      };
+    });
+
+    /* ---- Password strength ---- */
+    const checks = {
+      len: (p) => p.length >= 8,
+      upper: (p) => /[A-Z]/.test(p),
+      lower: (p) => /[a-z]/.test(p),
+      num: (p) => /[0-9]/.test(p),
+      special: (p) => /[^A-Za-z0-9]/.test(p),
+    };
+    function passwordMissing(p) {
+      return Object.keys(checks).filter((k) => !checks[k](p));
     }
-
-    function isValidEmail(email) {
-      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-    }
-
-    // Password check: jo cheez kam ho uski list wapas karta hai
-    // Agar sab theek ho to khali string wapas karta hai
-    function getPasswordError(password) {
-      const missing = [];
-      if (password.length < 8) missing.push('at least 8 characters');
-      if (!/[A-Z]/.test(password)) missing.push('a capital letter');
-      if (!/[a-z]/.test(password)) missing.push('a small letter');
-      if (!/[0-9]/.test(password)) missing.push('a number');
-      if (!/[^A-Za-z0-9]/.test(password)) missing.push('a special character (like @ # ! $)');
-
-      if (missing.length === 0) return '';
-      return 'Password is missing: ' + missing.join(', ') + '.';
-    }
-
-    function updateCartCount() {
-      const cart = JSON.parse(localStorage.getItem('cart')) || [];
-      const count = cart.reduce((sum, item) => sum + item.qty, 0);
-      document.getElementById('cart-count').textContent = count;
-    }
-
-    function showState() {
-      const user = JSON.parse(localStorage.getItem('user'));
-      const loggedIn = document.getElementById('logged-in');
-      const loginSec = document.getElementById('login-section');
-      const regSec = document.getElementById('register-section');
-
-      if (user && user.token) {
-        loggedIn.style.display = 'block';
-        loginSec.style.display = 'none';
-        regSec.style.display = 'none';
-        document.getElementById('user-name').textContent = user.name;
-      } else {
-        loggedIn.style.display = 'none';
-        loginSec.style.display = 'block';
-      }
-    }
-
-    // ---------- Show / Hide password ----------
-
-    document.querySelectorAll('.toggle-pw').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const input = document.getElementById(btn.dataset.target);
-        if (input.type === 'password') {
-          input.type = 'text';
-          btn.textContent = 'Hide';
-        } else {
-          input.type = 'password';
-          btn.textContent = 'Show';
-        }
+    $('reg-password').addEventListener('input', () => {
+      const p = $('reg-password').value;
+      let passed = 0;
+      document.querySelectorAll('#rules li').forEach((li) => {
+        const ok = checks[li.dataset.rule](p);
+        li.classList.toggle('ok', ok);
+        if (ok) passed++;
       });
+      const level = !p ? 0 : passed <= 2 ? 1 : passed === 3 ? 2 : passed === 4 ? 3 : 4;
+      $('strength').className = 'strength' + (level ? ' s' + level : '');
     });
 
-    // ---------- Login / Register ke beech switch ----------
-
-    document.getElementById('show-register').addEventListener('click', (e) => {
-      e.preventDefault();
-      document.getElementById('login-section').style.display = 'none';
-      document.getElementById('register-section').style.display = 'block';
-      clearMessage();
-    });
-
-    document.getElementById('show-login').addEventListener('click', (e) => {
-      e.preventDefault();
-      document.getElementById('register-section').style.display = 'none';
-      document.getElementById('login-section').style.display = 'block';
-      clearMessage();
-    });
-
-    // ---------- Server ko request bhejna ----------
-
-    async function sendAuth(url, body, button, buttonText) {
-      button.disabled = true;
-      button.textContent = 'Please wait...';
-
+    /* ---- Server ko bhejna ---- */
+    async function send(url, body, btn, label, remember) {
+      btn.disabled = true; btn.textContent = 'Please wait...';
       try {
         const res = await fetch(url, {
           method: 'POST',
@@ -174,91 +192,49 @@
           body: JSON.stringify(body),
         });
         const data = await res.json();
-
-        if (!res.ok) {
-          showError(data.message);
-          return;
-        }
+        if (!res.ok) { setMsg(data.message || 'Something went wrong.', 'error'); return; }
 
         localStorage.setItem('user', JSON.stringify(data));
-        showSuccess('Success! Redirecting...');
-        setTimeout(() => {
-          window.location.href = 'index.html';
-        }, 800);
+        if (remember === false) sessionStorage.setItem('session-only', '1');
+        setMsg('Success! Taking you to the store...', 'success');
+        setTimeout(() => { location.href = safeRedirect(); }, 700);
       } catch (err) {
-        showError('Could not connect to the server.');
+        setMsg('Could not connect to the server.', 'error');
       } finally {
-        button.disabled = false;
-        button.textContent = buttonText;
+        btn.disabled = false; btn.textContent = label;
       }
     }
 
-    // ---------- Login: checks ----------
-
-    function handleLogin() {
-      clearMessage();
-      const email = document.getElementById('login-email').value.trim();
-      const password = document.getElementById('login-password').value;
-
-      if (!email || !password) {
-        return showError('Please enter both email and password.');
-      }
-      if (!isValidEmail(email)) {
-        return showError('Please enter a valid email address.');
-      }
-
-      sendAuth('/api/auth/login', { email, password }, loginBtn, 'Login');
-    }
-
-    // ---------- Register: checks ----------
-
-    function handleRegister() {
-      clearMessage();
-      const name = document.getElementById('reg-name').value.trim();
-      const email = document.getElementById('reg-email').value.trim();
-      const password = document.getElementById('reg-password').value;
-      const confirm = document.getElementById('reg-confirm').value;
-
-      if (!name || !email || !password || !confirm) {
-        return showError('Please fill in all fields.');
-      }
-      if (name.length < 2) {
-        return showError('Name must be at least 2 characters.');
-      }
-      if (!isValidEmail(email)) {
-        return showError('Please enter a valid email address.');
-      }
-
-      const passwordError = getPasswordError(password);
-      if (passwordError) {
-        return showError(passwordError);
-      }
-
-      if (password !== confirm) {
-        return showError('Passwords do not match.');
-      }
-
-      sendAuth('/api/auth/register', { name, email, password }, registerBtn, 'Create Account');
-    }
-
-    loginBtn.addEventListener('click', handleLogin);
-    registerBtn.addEventListener('click', handleRegister);
-
-    document.getElementById('login-password').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') handleLogin();
-    });
-    document.getElementById('reg-confirm').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') handleRegister();
+    /* ---- Login ---- */
+    $('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const email = $('login-email').value.trim();
+      const password = $('login-password').value;
+      let ok = true;
+      ok = fieldError('g-login-email', !email ? 'Email is required.' : !emailRe.test(email) ? 'Enter a valid email address.' : '') && ok;
+      ok = fieldError('g-login-password', !password ? 'Password is required.' : '') && ok;
+      if (!ok) return;
+      setMsg('');
+      send('/api/auth/login', { email, password }, $('login-btn'), 'Sign In', $('remember').checked);
     });
 
-    document.getElementById('logout-btn').addEventListener('click', () => {
-      localStorage.removeItem('user');
-      showSuccess('Logged out.');
-      showState();
+    /* ---- Register ---- */
+    $('register-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = $('reg-name').value.trim();
+      const email = $('reg-email').value.trim();
+      const password = $('reg-password').value;
+      const confirm = $('reg-confirm').value;
+      let ok = true;
+      ok = fieldError('g-reg-name', !name ? 'Name is required.' : name.length < 2 ? 'Name must be at least 2 characters.' : '') && ok;
+      ok = fieldError('g-reg-email', !email ? 'Email is required.' : !emailRe.test(email) ? 'Enter a valid email address.' : '') && ok;
+      const missing = passwordMissing(password);
+      ok = fieldError('g-reg-password', !password ? 'Password is required.' : missing.length ? 'Please meet all the password rules above.' : '') && ok;
+      ok = fieldError('g-reg-confirm', !confirm ? 'Please confirm your password.' : password !== confirm ? 'Passwords do not match.' : '') && ok;
+      if (!ok) return;
+      setMsg('');
+      send('/api/auth/register', { name, email, password }, $('register-btn'), 'Create Account');
     });
-
-    showState();
-    updateCartCount();
   </script>
 </body>
 </html>
