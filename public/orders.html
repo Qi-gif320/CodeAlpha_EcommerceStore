@@ -3,94 +3,118 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>My Orders - My Store</title>
-  <link rel="stylesheet" href="style.css" />
-   <script src="/js/auth.js"></script>
-   <script>Auth.requireLogin();</script>
+  <title>My Orders | Aurelle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Jost:wght@300;400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/main.css" />
+  <script src="/js/auth.js"></script>
+  <script>Auth.requireLogin();</script>
 </head>
 <body>
-  <header>
-    <h1>My Store</h1>
-    <nav></nav>
-  </header>
-  <script src="nav.js"></script>
+  <div id="site-header"></div>
 
-  <main>
-    <h2>My Orders</h2>
-    <div id="orders"></div>
+  <main class="container">
+    <h1 class="page-title">My Orders</h1>
+    <div id="orders-root"><p class="empty-note">Loading your orders...</p></div>
   </main>
 
+  <div id="site-footer"></div>
+
+  <script src="/js/store.js"></script>
+  <script src="/js/layout.js"></script>
   <script>
-    function updateCartCount() {
-      const cart = JSON.parse(localStorage.getItem('cart')) || [];
-      const count = cart.reduce((sum, item) => sum + item.qty, 0);
-      document.getElementById('cart-count').textContent = count;
+    const root = document.getElementById('orders-root');
+    const esc = Store.esc;
+
+    function statusClass(s) {
+      return String(s || 'pending').toLowerCase().replace(/[^a-z]/g, '');
     }
 
-    function escapeHtml(text) {
-      const div = document.createElement('div');
-      div.textContent = text;
-      return div.innerHTML;
+    function orderCard(o) {
+      const date = new Date(o.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+      const a = o.shippingAddress;
+
+      const items = (o.items || []).map((i) => {
+        const meta = [i.color, i.size].filter(Boolean).map(esc).join(' &middot; ');
+        const img = i.image ? `<img src="${esc(i.image)}" alt="" />` : '<div class="noimg"></div>';
+        return `
+          <div class="oc-item">
+            ${img}
+            <div class="oc-item-info">
+              ${esc(i.name)}
+              <small>${meta ? meta + ' &middot; ' : ''}Qty ${i.qty} &times; ${Store.money(i.price)}</small>
+            </div>
+            <strong>${Store.money(Math.round(i.price * i.qty * 100) / 100)}</strong>
+          </div>`;
+      }).join('');
+
+      const address = a && a.address
+        ? `<h4>Delivering to</h4>
+           <p>${esc(a.fullName)}<br>${esc(a.address)}<br>${esc(a.city)} ${esc(a.postalCode)}<br>${esc(a.country)}<br>${esc(a.phone)}</p>`
+        : '';
+
+      const sub = o.itemsPrice !== undefined ? o.itemsPrice : o.totalPrice;
+      const ship = o.shippingPrice !== undefined ? o.shippingPrice : 0;
+
+      return `
+        <article class="order-card">
+          <div class="oc-head">
+            <div class="oc-meta">
+              <div><small>Order</small><span>#${esc(o._id.slice(-6).toUpperCase())}</span></div>
+              <div><small>Placed on</small><span>${esc(date)}</span></div>
+              <div><small>Total</small><span>${Store.money(o.totalPrice)}</span></div>
+            </div>
+            <span class="status-badge ${statusClass(o.status)}">${esc(o.status || 'Pending')}</span>
+          </div>
+          <div class="oc-body">
+            <div>${items}</div>
+            <div class="oc-side">
+              ${address}
+              <h4>Payment</h4>
+              <p>${o.paymentMethod === 'COD' || !o.paymentMethod ? 'Cash on Delivery' : esc(o.paymentMethod)}</p>
+              <div class="oc-totals">
+                <div class="sum-row"><span>Subtotal</span><span>${Store.money(sub)}</span></div>
+                <div class="sum-row"><span>Delivery</span><span>${ship ? Store.money(ship) : 'Free'}</span></div>
+                <div class="sum-row total"><span>Total</span><span>${Store.money(o.totalPrice)}</span></div>
+              </div>
+            </div>
+          </div>
+        </article>`;
     }
 
-    async function loadOrders() {
-      const container = document.getElementById('orders');
-      const user = JSON.parse(localStorage.getItem('user') || 'null');
-
-      if (!user || !user.token) {
-        window.location.href = 'login.html';
-        return;
-      }
+    (async function load() {
+      const user = Auth.getUser();
+      if (!user) return;
 
       try {
         const res = await fetch('/api/orders/my', {
           headers: { Authorization: 'Bearer ' + user.token },
         });
 
-        // Token purana ho gaya to dobara login karwao
         if (res.status === 401) {
           localStorage.removeItem('user');
-          window.location.href = 'login.html';
+          location.href = '/login.html?redirect=/orders.html';
           return;
         }
+        if (!res.ok) throw new Error('failed');
 
         const orders = await res.json();
 
-        if (orders.length === 0) {
-          container.innerHTML = '<p>You have no orders yet. <a href="index.html">Start shopping</a></p>';
+        if (!orders.length) {
+          root.innerHTML = `
+            <div class="empty-state">
+              <p>You have not placed any orders yet.</p>
+              <a href="/shop.html" class="btn">Start Shopping</a>
+            </div>`;
           return;
         }
 
-        container.innerHTML = '';
-        orders.forEach((order) => {
-          const date = new Date(order.createdAt).toLocaleString();
-          const itemsHtml = order.items
-            .map(
-              (i) =>
-                `<li>${escapeHtml(i.name)} &times; ${i.qty} &mdash; $${(i.price * i.qty).toFixed(2)}</li>`
-            )
-            .join('');
-
-          const box = document.createElement('div');
-          box.className = 'order-box';
-          box.innerHTML = `
-            <div class="order-head">
-              <span>Order #${order._id.slice(-6)}</span>
-              <span>${date}</span>
-              <span class="status">${escapeHtml(order.status)}</span>
-            </div>
-            <ul>${itemsHtml}</ul>
-            <p class="order-total">Total: $${order.totalPrice.toFixed(2)}</p>
-          `;
-          container.appendChild(box);
-        });
+        root.innerHTML = '<div class="orders-list">' + orders.map(orderCard).join('') + '</div>';
       } catch (err) {
-        container.innerHTML = '<p>Could not load orders.</p>';
+        root.innerHTML = '<p class="empty-note">Could not load your orders. Please try again.</p>';
       }
-    }
-
-    loadOrders();
-    updateCartCount();
+    })();
   </script>
 </body>
 </html>
